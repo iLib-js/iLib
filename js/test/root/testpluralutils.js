@@ -593,6 +593,63 @@ module.exports.testpluralutils = {
         test.done();
     },
 
+    testNeqStringOperandWithNestedRange: function(test) {
+        test.expect(3);
+        // e != 0..5 written with a nested range
+        test.ok(!fn.neq(["n", [[0, 5]]], fn.calculateNumberDigits(3)));
+        test.ok(fn.neq(["n", [[0, 5]]], fn.calculateNumberDigits(7)));
+        // a decimal is never in an integer range, so it is always "not in"
+        test.ok(fn.neq(["n", [[0, 5]]], fn.calculateNumberDigits(2.5)));
+        test.done();
+    },
+
+    testNeqStringOperandWithMixedList: function(test) {
+        test.expect(3);
+        test.ok(!fn.neq(["n", [[3, 4], 9]], fn.calculateNumberDigits(4)));
+        test.ok(!fn.neq(["n", [[3, 4], 9]], fn.calculateNumberDigits(9)));
+        test.ok(fn.neq(["n", [[3, 4], 9]], fn.calculateNumberDigits(5)));
+        test.done();
+    },
+
+    testNeqStringOperandWithSet: function(test) {
+        test.expect(2);
+        test.ok(!fn.neq(["n", [11, 71, 91]], fn.calculateNumberDigits(71)));
+        test.ok(fn.neq(["n", [11, 71, 91]], fn.calculateNumberDigits(12)));
+        test.done();
+    },
+
+    testNeqStringOperandWithOneValueRanges: function(test) {
+        test.expect(3);
+        // two-value set written as one-value ranges, e.g. n != 2,12
+        test.ok(!fn.neq(["n", [[2, 2], [12, 12]]], fn.calculateNumberDigits(2)));
+        test.ok(!fn.neq(["n", [[2, 2], [12, 12]]], fn.calculateNumberDigits(12)));
+        test.ok(fn.neq(["n", [[2, 2], [12, 12]]], fn.calculateNumberDigits(5)));
+        test.done();
+    },
+
+    testEqNeqAreOppositeForAllRangeShapes: function(test) {
+        var rules = [
+            ["n", 3],
+            ["n", [2, 4]],
+            ["n", [[2, 4]]],
+            ["n", [[3, 4], 9]],
+            ["n", [11, 71, 91]],
+            ["n", [[2, 2], [12, 12]]],
+            [{ mod: ["n", 10] }, [2, 4]],
+            [{ mod: ["n", 100] }, [[11, 19]]]
+        ];
+        var values = [0, 2, 3, 4, 5, 9, 12, 14, 71, 2.5];
+        test.expect(rules.length * values.length);
+        rules.forEach(function(rule) {
+            values.forEach(function(value) {
+                var ops = fn.calculateNumberDigits(value);
+                test.equal(fn.neq(rule, ops), !fn.eq(rule, ops),
+                    JSON.stringify(rule) + " with " + value);
+            });
+        });
+        test.done();
+    },
+
     // --------- end-to-end rule evaluation (English default) ---------
 
     testDefaultRulesOne: function(test) {

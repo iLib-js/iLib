@@ -378,35 +378,16 @@ var fn = PluralUtils._fncs = {
     },
 
     /**
+     * CLDR "!=" is the negation of "=", so neq is defined in terms of eq.
+     * This keeps the two from drifting apart when range matching changes.
+     *
      * @private
      * @param {Object} rule
      * @param {number|Object} n
      * @return {boolean}
      */
     neq: function(rule, n) {
-        var valueLeft = fn.getValue(rule[0], n);
-        var valueRight;
-
-        if (typeof(rule[0]) === 'string') {
-            if (typeof(n) === 'object') {
-                valueRight = n[rule[0]];
-                if (typeof(rule[1]) === 'number') {
-                    valueRight = fn.getValue(rule[1], n);
-                } else if (typeof(rule[1]) === 'object') {
-                    var leftRange = rule[1][0];
-                    var rightRange = rule[1][1];
-                    if (typeof(leftRange) === 'number' && typeof(rightRange) === 'number') {
-                        // integer-only range, as in matchRangeContinuous
-                        return !(valueLeft % 1 === 0 && valueLeft >= leftRange && valueLeft <= rightRange);
-                    }
-                }
-            }
-        } else {
-            valueRight = fn.firstPropRule(rule[1]) === "inrange"
-                ? fn.getValue(rule[1], valueLeft)  // mod
-                : fn.getValue(rule[1], n);
-        }
-        return typeof(valueRight) === 'boolean' ? !valueRight : valueLeft !== valueRight;
+        return !fn.eq(rule, n);
     }
 };
 
