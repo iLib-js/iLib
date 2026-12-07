@@ -72,20 +72,22 @@ IStringFmt._testChoice = function(index, limit) {
 
     switch (typeof(index)) {
         case 'number':
+            // Numeric limits compare the signed value. Only the CLDR category
+            // rules below use the plural operands, which are absolute values.
             operandValue = PluralUtils._fncs.calculateNumberDigits(index);
 
             if (limit.substring(0,2) === "<=") {
                 limit = parseFloat(limit.substring(2));
-                return operandValue.n <= limit;
+                return index <= limit;
             } else if (limit.substring(0,2) === ">=") {
                 limit = parseFloat(limit.substring(2));
-                return operandValue.n >= limit;
+                return index >= limit;
             } else if (limit.charAt(0) === "<") {
                 limit = parseFloat(limit.substring(1));
-                return operandValue.n < limit;
+                return index < limit;
             } else if (limit.charAt(0) === ">") {
                 limit = parseFloat(limit.substring(1));
-                return operandValue.n > limit;
+                return index > limit;
             } else {
                 this.locale = this.locale || new Locale(this.localeSpec);
                 switch (limit) {
@@ -111,9 +113,9 @@ IStringFmt._testChoice = function(index, limit) {
                             // range
                             var start = limit.substring(0, dash);
                             var end = limit.substring(dash+1);
-                            return operandValue.n >= parseInt(start, 10) && operandValue.n <= parseInt(end, 10);
+                            return index >= parseInt(start, 10) && index <= parseInt(end, 10);
                         } else {
-                            return operandValue.n === parseInt(limit, 10);
+                            return index === parseInt(limit, 10);
                         }
                 }
             }

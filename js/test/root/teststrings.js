@@ -330,6 +330,74 @@ module.exports.teststrings = {
         test.equal(str.formatChoice(1), "second string");
         test.done();
     },
+    testStringFormatChoiceLessThanZeroNegative: function(test) {
+        test.expect(2);
+        var str = new IString("<0#negative|0#zero|#positive");
+        test.ok(str !== null);
+
+        test.equal(str.formatChoice(-1), "negative");
+        test.done();
+    },
+    testStringFormatChoiceLessThanZeroPositive: function(test) {
+        test.expect(2);
+        var str = new IString("<0#negative|0#zero|#positive");
+        test.ok(str !== null);
+
+        test.equal(str.formatChoice(1), "positive");
+        test.done();
+    },
+    testStringFormatChoiceLessThanZeroNegativeWithLocale: function(test) {
+        test.expect(2);
+        var str = new IString("<0#negative|0#zero|#positive");
+        str.setLocale("en-US");
+        test.ok(str !== null);
+
+        test.equal(str.formatChoice(-1), "negative");
+        test.done();
+    },
+    testStringFormatChoiceExactNegativeDoesNotMatchPositive: function(test) {
+        test.expect(2);
+        var str = new IString("0#zero|1#one|#many");
+        test.ok(str !== null);
+
+        test.equal(str.formatChoice(-1), "many");
+        test.done();
+    },
+    testStringFormatChoiceLessThanOrEqualNegativeLimit: function(test) {
+        test.expect(3);
+        var str = new IString("<=-2#very negative|#other");
+        test.ok(str !== null);
+
+        test.equal(str.formatChoice(-2), "very negative");
+        test.equal(str.formatChoice(2), "other");
+        test.done();
+    },
+    testStringFormatChoiceGreaterThanNegativeLimit: function(test) {
+        test.expect(3);
+        var str = new IString(">-2#greater|#other");
+        test.ok(str !== null);
+
+        test.equal(str.formatChoice(-3), "other");
+        test.equal(str.formatChoice(-1), "greater");
+        test.done();
+    },
+    testStringFormatChoiceRangeNegativeValue: function(test) {
+        test.expect(2);
+        var str = new IString("1-5#small|#other");
+        test.ok(str !== null);
+
+        test.equal(str.formatChoice(-3), "other");
+        test.done();
+    },
+    testStringFormatChoiceCategoryNegativeUsesAbsoluteValue: function(test) {
+        test.expect(2);
+        // CLDR plural categories are defined on the absolute value
+        var str = new IString("one#one item|#many items");
+        test.ok(str !== null);
+
+        test.equal(str.formatChoice(-1), "one item");
+        test.done();
+    },
     testStringFormatRange1: function(test) {
         test.expect(2);
         var str = new IString("0-2#first string {num}|3-5#second string {num}|#other string {num}");

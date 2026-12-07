@@ -10,6 +10,10 @@ Bug Fixes:
   (`PluralUtils`): use the absolute value of the number for CLDR operands, parse
   multi-digit exponents, keep large integers intact, and treat 3+ value lists as
   sets rather than ranges.
+* Fix `formatChoice` matching negative numbers against numeric limits (`<0`,
+  `<=-2`, `1-5`, `1#`, etc.) by their absolute value, so that `-1` chose
+  `<0#negative|#positive` as "positive". Numeric limits now compare the signed
+  value; CLDR category limits (`one`, `few`, ...) still use the absolute value.
 * Fix `formatChoice` incorrectly ignoring numeric-range patterns after
   `setLocale`, corrupting multi-index match state across calls, and mishandling
   choice text containing "#".
