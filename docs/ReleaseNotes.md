@@ -20,7 +20,9 @@ Bug Fixes:
   as a range (`2..12`), so the set was matched as a range. Such sets are now
   written as `[[2,2],[12,12]]`, and the plurals data was regenerated. This
   fixes the Scottish Gaelic (gd) categories; da, ff, fr, hy, kab, lag and si
-  change only in format.
+  change only in format. If you maintain custom plurals.json data, write
+  two-value sets as `[[a,a],[b,b]]`; a flat `[a,b]` is always read as the
+  range a..b. Rebuild assembled locale data to pick up the regenerated files.
 * Fix `formatChoice` incorrectly ignoring numeric-range patterns after
   `setLocale`, corrupting multi-index match state across calls, and mishandling
   choice text containing "#".

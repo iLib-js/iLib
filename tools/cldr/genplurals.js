@@ -177,6 +177,8 @@ function create_range_list(ranges_string) {
     });
     if (1 === range_list.length)
         return range_list[0];
+    // Only a two-number list collides with the runtime's "exactly two top-level
+    // numbers is a range" rule; 3+ value sets are already unambiguous.
     if (2 === range_list.length &&
             typeof(range_list[0]) === 'number' &&
             typeof(range_list[1]) === 'number') {

@@ -848,13 +848,16 @@ module.exports.testpluralutils = {
     },
 
     testScottishGaelicRules: function(test) {
-        test.expect(10);
+        test.expect(12);
         test.equal(categorize(pluralsGd, 1), "one");
         test.equal(categorize(pluralsGd, 11), "one");
         test.equal(categorize(pluralsGd, 2), "two");
         test.equal(categorize(pluralsGd, 12), "two");
         // 3..10 and 13..19 are ranges, not one/two
         test.equal(categorize(pluralsGd, 3), "few");
+        // interior values were "one" when "1,11" was misread as the range 1..11
+        test.equal(categorize(pluralsGd, 4), "few");
+        test.equal(categorize(pluralsGd, 5), "few");
         test.equal(categorize(pluralsGd, 10), "few");
         test.equal(categorize(pluralsGd, 13), "few");
         test.equal(categorize(pluralsGd, 0), "other");
