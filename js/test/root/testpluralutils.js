@@ -94,6 +94,71 @@ var pluralsBr = {
     }
 };
 
+// CLDR "many" for fr/es/it/pt/ca uses the compact exponent operand e
+var pluralsManyCompact = {
+    "or": [
+        {
+            "and": [
+                { "eq": ["e", 0] },
+                { "neq": ["i", 0] },
+                { "eq": [{ "mod": ["i", 1000000] }, 0] },
+                { "eq": ["v", 0] }
+            ]
+        },
+        { "neq": ["e", [0, 5]] }
+    ]
+};
+
+// French: one is "i = 0,1", a range tested against the i operand
+var pluralsFr = {
+    "many": pluralsManyCompact,
+    "one": { "eq": ["i", [0, 1]] }
+};
+
+var pluralsEs = {
+    "many": pluralsManyCompact,
+    "one": { "eq": ["n", 1] }
+};
+
+// Akan: one is "n = 0..1", an integer-only range
+var pluralsAk = {
+    "one": { "eq": ["n", [0, 1]] }
+};
+
+// Arabic: ranges applied to n % 100
+var pluralsAr = {
+    "few": { "eq": [{ "mod": ["n", 100] }, [3, 10]] },
+    "many": { "eq": [{ "mod": ["n", 100] }, [11, 99]] },
+    "one": { "eq": ["n", 1] },
+    "two": { "eq": ["n", 2] },
+    "zero": { "eq": ["n", 0] }
+};
+
+// Lithuanian: ranges in both eq and neq
+var pluralsLt = {
+    "few": {
+        "and": [
+            { "eq": [{ "mod": ["n", 10] }, [2, 9]] },
+            { "neq": [{ "mod": ["n", 100] }, [11, 19]] }
+        ]
+    },
+    "many": { "neq": ["f", 0] },
+    "one": {
+        "and": [
+            { "eq": [{ "mod": ["n", 10] }, 1] },
+            { "neq": [{ "mod": ["n", 100] }, [11, 19]] }
+        ]
+    }
+};
+
+// Scottish Gaelic: two-value sets (n = 1,11 and n = 2,12) as genplurals
+// writes them, each value as a one-value range
+var pluralsGd = {
+    "few": { "eq": ["n", [[3, 10], [13, 19]]] },
+    "one": { "eq": ["n", [[1, 1], [11, 11]]] },
+    "two": { "eq": ["n", [[2, 2], [12, 12]]] }
+};
+
 /**
  * Return the CLDR plural category of a number for the given ruleset.
  */
@@ -235,32 +300,81 @@ module.exports.testpluralutils = {
         test.done();
     },
 
-    testCalculateNumberDigitsSmallExponentSingleDigit: function(test) {
-        test.expect(2);
-        // 1e-7 -> exponent is -7
-        var ops = fn.calculateNumberDigits(1e-7);
-        test.equal(ops.c, -7);
-        test.equal(ops.e, -7);
-        test.done();
-    },
-
-    testCalculateNumberDigitsSmallExponentMultiDigit: function(test) {
-        test.expect(2);
-        // regression: multi-digit exponent must be read in full, not just its first digit
-        var ops = fn.calculateNumberDigits(1e-21);
-        test.equal(ops.c, -21);
-        test.equal(ops.e, -21);
-        test.done();
-    },
-
-    testCalculateNumberDigitsLargeExponent: function(test) {
+    testCalculateNumberDigitsCompactExponentZeroForDecimal: function(test) {
         test.expect(4);
-        // regression: exponent read in full and n/i not mangled by parseInt
+        // c/e are the CLDR compact decimal exponent, not the magnitude exponent,
+        // so a plain decimal below 1 still has c = e = 0
+        var ops = fn.calculateNumberDigits(0.5);
+        test.equal(ops.c, 0);
+        test.equal(ops.e, 0);
+        var ops2 = fn.calculateNumberDigits(1e-7);
+        test.equal(ops2.c, 0);
+        test.equal(ops2.e, 0);
+        test.done();
+    },
+
+    testCalculateNumberDigitsCompactExponentZeroForLargeInteger: function(test) {
+        test.expect(4);
+        var ops = fn.calculateNumberDigits(1500000);
+        test.equal(ops.c, 0);
+        test.equal(ops.e, 0);
+        var ops2 = fn.calculateNumberDigits(1e21);
+        test.equal(ops2.c, 0);
+        test.equal(ops2.e, 0);
+        test.done();
+    },
+
+    testCalculateNumberDigitsExponentialInteger: function(test) {
+        test.expect(4);
         var ops = fn.calculateNumberDigits(1e21);
-        test.equal(ops.c, 21);
-        test.equal(ops.e, 21);
         test.equal(ops.n, 1e21);
         test.equal(ops.i, 1e21);
+        test.equal(ops.v, 0);
+        test.equal(ops.f, 0);
+        test.done();
+    },
+
+    testCalculateNumberDigitsExponentialLargeWithMantissa: function(test) {
+        test.expect(4);
+        // 1.5e21 prints as "1.5e+21"; the "." must not be read as a decimal point
+        var ops = fn.calculateNumberDigits(1.5e21);
+        test.equal(ops.n, 1.5e21);
+        test.equal(ops.i, 1.5e21);
+        test.equal(ops.v, 0);
+        test.equal(ops.f, 0);
+        test.done();
+    },
+
+    testCalculateNumberDigitsExponentialSmall: function(test) {
+        test.expect(6);
+        // 1e-7 prints as "1e-7"; it is 0.0000001, so i = 0 and v = 7
+        var ops = fn.calculateNumberDigits(1e-7);
+        test.equal(ops.n, 1e-7);
+        test.equal(ops.i, 0);
+        test.equal(ops.v, 7);
+        test.equal(ops.w, 7);
+        test.equal(ops.f, 1);
+        test.equal(ops.t, 1);
+        test.done();
+    },
+
+    testCalculateNumberDigitsExponentialSmallMultiDigitExponent: function(test) {
+        test.expect(3);
+        var ops = fn.calculateNumberDigits(1e-21);
+        test.equal(ops.i, 0);
+        test.equal(ops.v, 21);
+        test.equal(ops.f, 1);
+        test.done();
+    },
+
+    testCalculateNumberDigitsExponentialSmallWithMantissa: function(test) {
+        test.expect(4);
+        // 1.5e-9 prints as "1.5e-9"; it is 0.0000000015
+        var ops = fn.calculateNumberDigits(1.5e-9);
+        test.equal(ops.i, 0);
+        test.equal(ops.v, 10);
+        test.equal(ops.f, 15);
+        test.equal(ops.t, 15);
         test.done();
     },
 
@@ -469,6 +583,14 @@ module.exports.testpluralutils = {
         test.done();
     },
 
+    testEqStringOperandWithRangeUsesOperand: function(test) {
+        test.expect(3);
+        test.ok(fn.eq(["i", [0, 1]], fn.calculateNumberDigits(1.5)));
+        test.ok(fn.eq(["i", [0, 1]], fn.calculateNumberDigits(0.5)));
+        test.ok(!fn.eq(["i", [0, 1]], fn.calculateNumberDigits(2.5)));
+        test.done();
+    },
+
     testEqNeqSymmetryWithStringOperand: function(test) {
         test.expect(2);
         // eq and neq must stay logically opposite. With a string operand and a
@@ -476,6 +598,63 @@ module.exports.testpluralutils = {
         // typeof(n) === 'object' guard, so the two return opposite results.
         test.equal(fn.eq(["i", 1], 5), false);
         test.equal(fn.neq(["i", 1], 5), true);
+        test.done();
+    },
+
+    testNeqStringOperandWithNestedRange: function(test) {
+        test.expect(3);
+        // e != 0..5 written with a nested range
+        test.ok(!fn.neq(["n", [[0, 5]]], fn.calculateNumberDigits(3)));
+        test.ok(fn.neq(["n", [[0, 5]]], fn.calculateNumberDigits(7)));
+        // a decimal is never in an integer range, so it is always "not in"
+        test.ok(fn.neq(["n", [[0, 5]]], fn.calculateNumberDigits(2.5)));
+        test.done();
+    },
+
+    testNeqStringOperandWithMixedList: function(test) {
+        test.expect(3);
+        test.ok(!fn.neq(["n", [[3, 4], 9]], fn.calculateNumberDigits(4)));
+        test.ok(!fn.neq(["n", [[3, 4], 9]], fn.calculateNumberDigits(9)));
+        test.ok(fn.neq(["n", [[3, 4], 9]], fn.calculateNumberDigits(5)));
+        test.done();
+    },
+
+    testNeqStringOperandWithSet: function(test) {
+        test.expect(2);
+        test.ok(!fn.neq(["n", [11, 71, 91]], fn.calculateNumberDigits(71)));
+        test.ok(fn.neq(["n", [11, 71, 91]], fn.calculateNumberDigits(12)));
+        test.done();
+    },
+
+    testNeqStringOperandWithOneValueRanges: function(test) {
+        test.expect(3);
+        // two-value set written as one-value ranges, e.g. n != 2,12
+        test.ok(!fn.neq(["n", [[2, 2], [12, 12]]], fn.calculateNumberDigits(2)));
+        test.ok(!fn.neq(["n", [[2, 2], [12, 12]]], fn.calculateNumberDigits(12)));
+        test.ok(fn.neq(["n", [[2, 2], [12, 12]]], fn.calculateNumberDigits(5)));
+        test.done();
+    },
+
+    testEqNeqAreOppositeForAllRangeShapes: function(test) {
+        var rules = [
+            ["n", 3],
+            ["n", [2, 4]],
+            ["n", [[2, 4]]],
+            ["n", [[3, 4], 9]],
+            ["n", [11, 71, 91]],
+            ["n", [[2, 2], [12, 12]]],
+            [{ mod: ["n", 10] }, [2, 4]],
+            [{ mod: ["n", 100] }, [[11, 19]]]
+        ];
+        var values = [0, 2, 3, 4, 5, 9, 12, 14, 71, 2.5];
+        test.expect(rules.length * values.length);
+        rules.forEach(function(rule) {
+            values.forEach(function(value) {
+                var ops = fn.calculateNumberDigits(value);
+                test.equal(fn.neq(rule, ops), !fn.eq(rule, ops),
+                    JSON.stringify(rule) + " with " + value);
+            });
+        });
         test.done();
     },
 
@@ -542,10 +721,21 @@ module.exports.testpluralutils = {
 
     testMatchRangeContinuousTwoValueRange: function(test) {
         test.expect(3);
-        // exactly two numbers => continuous range 2..4
+        // exactly two numbers => range 2..4
         test.ok(fn.matchRangeContinuous(3, [2, 4]));
         test.ok(fn.matchRangeContinuous(2, [2, 4]));
         test.ok(!fn.matchRangeContinuous(5, [2, 4]));
+        test.done();
+    },
+
+    testMatchRangeContinuousTwoValueSet: function(test) {
+        test.expect(4);
+        // genplurals writes the two-value set {2,12} as one-value ranges, so
+        // values between 2 and 12 must NOT match
+        test.ok(fn.matchRangeContinuous(2, [[2, 2], [12, 12]]));
+        test.ok(fn.matchRangeContinuous(12, [[2, 2], [12, 12]]));
+        test.ok(!fn.matchRangeContinuous(5, [[2, 2], [12, 12]]));
+        test.ok(!fn.matchRangeContinuous(2.5, [[2, 2], [12, 12]]));
         test.done();
     },
 
@@ -561,7 +751,7 @@ module.exports.testpluralutils = {
 
     testMatchRangeContinuousNestedRanges: function(test) {
         test.expect(4);
-        // nested arrays are continuous ranges; union of [3..10] and [13..19]
+        // nested arrays are ranges; union of 3..10 and 13..19
         test.ok(fn.matchRangeContinuous(5, [[3, 10], [13, 19]]));
         test.ok(fn.matchRangeContinuous(15, [[3, 10], [13, 19]]));
         test.ok(!fn.matchRangeContinuous(11, [[3, 10], [13, 19]]));
@@ -585,6 +775,103 @@ module.exports.testpluralutils = {
         test.ok(fn.inrange([[3, 10], [13, 19]], 15));
         test.ok(fn.inrange([[3, 4], 9], 9));
         test.ok(!fn.inrange([[3, 4], 9], 5));
+        test.done();
+    },
+
+    testMatchRangeContinuousRejectsDecimal: function(test) {
+        test.expect(4);
+        // CLDR ranges (a..b) denote sets of integers, so a decimal never matches
+        test.ok(!fn.matchRangeContinuous(0.5, [0, 1]));
+        test.ok(!fn.matchRangeContinuous(3.5, [[3, 10]]));
+        test.ok(!fn.matchRangeContinuous(3.5, [[3, 4], 9]));
+        test.ok(fn.matchRangeContinuous(3, [[3, 10]]));
+        test.done();
+    },
+
+    testEqRangeRejectsDecimal: function(test) {
+        test.expect(3);
+        test.ok(!fn.eq(["n", [0, 1]], fn.calculateNumberDigits(0.5)));
+        test.ok(!fn.eq([{ "mod": ["n", 100] }, [3, 10]], fn.calculateNumberDigits(3.5)));
+        test.ok(fn.eq([{ "mod": ["n", 100] }, [3, 10]], fn.calculateNumberDigits(103)));
+        test.done();
+    },
+
+    testNeqRangeRejectsDecimal: function(test) {
+        test.expect(2);
+        // a decimal is not in the integer range 2..4, so "!=" holds
+        test.ok(fn.neq(["n", [2, 4]], fn.calculateNumberDigits(2.5)));
+        test.ok(!fn.neq(["n", [2, 4]], fn.calculateNumberDigits(3)));
+        test.done();
+    },
+
+    testWithinIsContinuous: function(test) {
+        test.expect(2);
+        // "within" is the CLDR continuous range operator, so decimals do match
+        test.ok(fn.within(["n", [0, 2]], fn.calculateNumberDigits(0.5)));
+        test.ok(!fn.within(["n", [0, 2]], fn.calculateNumberDigits(2.5)));
+        test.done();
+    },
+
+    // --------- end-to-end rule evaluation (integer-only ranges) ---------
+
+    testAkanRules: function(test) {
+        test.expect(4);
+        test.equal(categorize(pluralsAk, 0), "one");
+        test.equal(categorize(pluralsAk, 1), "one");
+        // CLDR ranges are integer-only, so 0.5 is not in 0..1
+        test.equal(categorize(pluralsAk, 0.5), "other");
+        test.equal(categorize(pluralsAk, 2), "other");
+        test.done();
+    },
+
+    testArabicRules: function(test) {
+        test.expect(6);
+        test.equal(categorize(pluralsAr, 3), "few");
+        test.equal(categorize(pluralsAr, 103), "few");
+        test.equal(categorize(pluralsAr, 11), "many");
+        // CLDR ranges are integer-only, so a decimal n % 100 is never in them
+        test.equal(categorize(pluralsAr, 3.5), "other");
+        test.equal(categorize(pluralsAr, 11.5), "other");
+        test.equal(categorize(pluralsAr, 123.45), "other");
+        test.done();
+    },
+
+    testLithuanianRules: function(test) {
+        test.expect(5);
+        test.equal(categorize(pluralsLt, 1), "one");
+        test.equal(categorize(pluralsLt, 2), "few");
+        test.equal(categorize(pluralsLt, 12), "other");
+        // 2.5 % 10 is not in the integer range 2..9, and f != 0 makes it "many"
+        test.equal(categorize(pluralsLt, 2.5), "many");
+        test.equal(categorize(pluralsLt, 3.5), "many");
+        test.done();
+    },
+
+    testScottishGaelicRules: function(test) {
+        test.expect(12);
+        test.equal(categorize(pluralsGd, 1), "one");
+        test.equal(categorize(pluralsGd, 11), "one");
+        test.equal(categorize(pluralsGd, 2), "two");
+        test.equal(categorize(pluralsGd, 12), "two");
+        // 3..10 and 13..19 are ranges, not one/two
+        test.equal(categorize(pluralsGd, 3), "few");
+        // interior values were "one" when "1,11" was misread as the range 1..11
+        test.equal(categorize(pluralsGd, 4), "few");
+        test.equal(categorize(pluralsGd, 5), "few");
+        test.equal(categorize(pluralsGd, 10), "few");
+        test.equal(categorize(pluralsGd, 13), "few");
+        test.equal(categorize(pluralsGd, 0), "other");
+        test.equal(categorize(pluralsGd, 20), "other");
+        test.equal(categorize(pluralsGd, 1.5), "other");
+        test.done();
+    },
+
+    testExponentialDecimalRules: function(test) {
+        test.expect(2);
+        // 1e-7 is 0.0000001: i = 0 so French "one" (i = 0,1) applies,
+        // and Arabic n = 0 does not
+        test.equal(categorize(pluralsFr, 1e-7), "one");
+        test.equal(categorize(pluralsAr, 1e-7), "other");
         test.done();
     },
 
@@ -616,6 +903,39 @@ module.exports.testpluralutils = {
         test.equal(categorize(pluralsBr, 11), "other");
         test.equal(categorize(pluralsBr, 71), "other");
         test.equal(categorize(pluralsBr, 1000000), "many");
+        test.done();
+    },
+
+    // --------- end-to-end rule evaluation (French / Spanish) ---------
+
+    testFrenchRulesOne: function(test) {
+        test.expect(4);
+        // one: i = 0,1, tested against i, so 0.5 and 1.5 are "one"
+        test.equal(categorize(pluralsFr, 0), "one");
+        test.equal(categorize(pluralsFr, 0.5), "one");
+        test.equal(categorize(pluralsFr, 1), "one");
+        test.equal(categorize(pluralsFr, 1.5), "one");
+        test.done();
+    },
+
+    testFrenchRulesManyAndOther: function(test) {
+        test.expect(4);
+        test.equal(categorize(pluralsFr, 2), "other");
+        test.equal(categorize(pluralsFr, 2.5), "other");
+        test.equal(categorize(pluralsFr, 1000000), "many");
+        // e is 0 for plain numbers and 1500000 is not a multiple of 1000000
+        test.equal(categorize(pluralsFr, 1500000), "other");
+        test.done();
+    },
+
+    testSpanishRules: function(test) {
+        test.expect(5);
+        test.equal(categorize(pluralsEs, 1), "one");
+        // e is 0 for plain numbers, so 0.5 is not "many"
+        test.equal(categorize(pluralsEs, 0.5), "other");
+        test.equal(categorize(pluralsEs, 2), "other");
+        test.equal(categorize(pluralsEs, 2000000), "many");
+        test.equal(categorize(pluralsEs, 1500000), "other");
         test.done();
     },
 
