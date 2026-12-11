@@ -10,6 +10,8 @@ Bug Fixes:
   (`PluralUtils`):
   * Use the absolute value of the number for CLDR operands, keep large
     integers intact, and treat 3+ value lists as sets rather than ranges.
+    Numeric `formatChoice` limits (`<0`, `1-5`, `1#`, ...) still compare
+    the signed value.
   * Set the `c`/`e` operands to 0 for plain numbers (they are the compact
     decimal exponent), so 0.5 and 1500000 are no longer "many" in fr/es/it/pt/ca.
   * Test ranges against the named operand (e.g. French `i = 0,1`), not `n`.
@@ -26,10 +28,6 @@ Bug Fixes:
 * Fix `formatChoice` incorrectly ignoring numeric-range patterns after
   `setLocale`, corrupting multi-index match state across calls, and mishandling
   choice text containing "#".
-* Fix `formatChoice` matching negative numbers against numeric limits (`<0`,
-  `<=-2`, `1-5`, `1#`, etc.) by their absolute value, so that `-1` chose
-  `<0#negative|#positive` as "positive". Numeric limits now compare the signed
-  value; CLDR category limits (`one`, `few`, ...) still use the absolute value.
 * Fix `format` to escape regex metacharacters in parameter names and prevent
   replacement values containing `$&`/`$$` from being interpreted as special
   patterns.
