@@ -10,6 +10,8 @@ Bug Fixes:
   (`PluralUtils`):
   * Use the absolute value of the number for CLDR operands, keep large
     integers intact, and treat 3+ value lists as sets rather than ranges.
+    Numeric `formatChoice` limits (`<0`, `1-5`, `1#`, ...) still compare
+    the signed value.
   * Set the `c`/`e` operands to 0 for plain numbers (they are the compact
     decimal exponent), so 0.5 and 1500000 are no longer "many" in fr/es/it/pt/ca.
   * Test ranges against the named operand (e.g. French `i = 0,1`), not `n`.
